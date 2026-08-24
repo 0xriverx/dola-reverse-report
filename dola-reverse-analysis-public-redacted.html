@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dola 创作版 · 目标样本逆向分析报告</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --bg-card: #161b22;
+  --bg-code: #1c2128;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-dim: #7d8590;
+  --accent: #58a6ff;
+  --accent-2: #bc8cff;
+  --green: #3fb950;
+  --red: #f85149;
+  --orange: #d29922;
+  --yellow: #e3b341;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', -apple-system, 'Microsoft YaHei', sans-serif;
+  line-height: 1.7;
+  padding: 0;
+}
+.hero {
+  background: linear-gradient(135deg, #1a1f2e 0%, #0d1117 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 48px 40px 40px;
+}
+.hero h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+.hero .meta {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.hero .meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hero .meta .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.container { max-width: 1100px; margin: 0 auto; padding: 32px 40px; }
+h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  margin-top: 40px;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-top: 28px;
+  margin-bottom: 12px;
+  color: var(--accent);
+}
+p { margin-bottom: 12px; color: var(--text); }
+ul, ol { margin-left: 20px; margin-bottom: 12px; }
+li { margin-bottom: 6px; }
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card-title {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--accent);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge.red { background: rgba(248,81,73,0.15); color: var(--red); }
+.badge.orange { background: rgba(210,153,34,0.15); color: var(--orange); }
+.badge.green { background: rgba(63,185,80,0.15); color: var(--green); }
+.badge.blue { background: rgba(88,166,255,0.15); color: var(--accent); }
+.badge.purple { background: rgba(188,140,255,0.15); color: var(--accent-2); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-size: 0.875rem;
+}
+th, td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+th { color: var(--text-dim); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+td { color: var(--text); }
+td code, p code, li code {
+  background: var(--bg-code);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 0.85em;
+  color: var(--accent);
+}
+pre {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  overflow-x: auto;
+  margin-bottom: 16px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+pre code {
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  color: var(--text);
+}
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.flow-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.flow-arrow { color: var(--text-dim); font-size: 1.2rem; }
+.kv { display: grid; grid-template-columns: 180px 1fr; gap: 0; }
+.kv-row { display: contents; }
+.kv-row > div { padding: 6px 12px; border-bottom: 1px solid var(--border); }
+.kv-row > div:first-child { color: var(--text-dim); font-weight: 600; font-size: 0.82rem; }
+.kv-row > div:last-child { font-size: 0.875rem; }
+.warn { border-left: 3px solid var(--orange); padding-left: 12px; }
+.danger { border-left: 3px solid var(--red); padding-left: 12px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .container { padding: 20px; } }
+.footer { text-align: center; color: var(--text-dim); font-size: 0.8rem; padding: 32px 0 48px; border-top: 1px solid var(--border); margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Dola 创作版 · 目标样本 V9.0 逆向分析报告</h1>
+  <div class="meta">
+    <span><span class="dot"></span> 2026-08-22</span>
+    <span>SHA256: 44d0f57a1afc4d877edaed45c3be77b286309829f1a9fe6f6766568bac40a495</span>
+    <span>8.56 MB</span>
+    <span>分析环境: Windows 11 / Python 3</span>
+  </div>
+</div>
+
+<div class="container">
+
+<h2>1. 基本信息总览</h2>
+
+<div class="card">
+<table>
+<tbody><tr><th style="width:160px">属性</th><th>值</th></tr>
+<tr><td>文件名</td><td><code>目标样本_授权启动器-cookie.exe</code></td></tr>
+<tr><td>文件大小</td><td>8,977,538 bytes (8.56 MB)</td></tr>
+<tr><td>MD5</td><td><code>65cef5146eefc3f68a201a3c42fdd4a2</code></td></tr>
+<tr><td>SHA1</td><td><code>1c81bc80af7bb6b1aab2c763a58d1eab7c538cc6</code></td></tr>
+<tr><td>SHA256</td><td><code>44d0f57a1afc4d877edaed45c3be77b286309829f1a9fe6f6766568bac40a495</code></td></tr>
+<tr><td>文件类型</td><td>PE32 (x86), .NET Framework 4.x, IL Assembly</td></tr>
+<tr><td>架构</td><td>x86 (32-bit)</td></tr>
+<tr><td>入口点 RVA</td><td><code>0x30FE</code></td></tr>
+<tr><td>镜像基址</td><td><code>0x400000</code></td></tr>
+<tr><td>PE 段数</td><td>3 (.text / .rsrc / .reloc)</td></tr>
+<tr><td>.text 大小</td><td>0x1200 bytes (~4.4 KB) — 极小，仅作为自解启动器</td></tr>
+<tr><td>Overlay</td><td>ZIP 嵌入从 offset <code>0x1DA00</code> 开始，含 31 个文件，共 ~8.85 MB</td></tr>
+</tbody></table>
+</div>
+
+<h2>2. 整体架构</h2>
+
+<p>该文件是一个<b>自解压启动器 + 嵌入式 ZIP 包</b>结构。启动器本身是一个极简的 .NET 程序（类名 <code>LingDouIntegratedSetup.Program</code>），执行时从自身文件尾部读取 ZIP overlay，解压到临时目录后启动主程序。</p>
+
+<div class="flow">
+  <div class="flow-item">启动器 .exe (4KB .NET)</div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-item">读取尾部 ZIP overlay</div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-item">ZipArchive 解压 31 文件</div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-item">启动 LingDouDola.exe</div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-item">WebView2 加载 dola.com</div>
+</div>
+
+<h2>3. Overlay ZIP 内容清单</h2>
+
+<div class="card">
+<table>
+<tbody><tr><th>文件名</th><th>大小</th><th>用途</th></tr>
+<tr><td><code>LingDouDola.exe</code></td><td>136,192</td><td><span class="badge blue">.NET 主程序</span> WebView2 宿主 + 许可证验证 + UI</td></tr>
+<tr><td><code>LingDouDola.core</code></td><td>286,224</td><td><span class="badge red">加密核心</span> 熵值 8.0，疑似 AES 加密的 .NET 程序集</td></tr>
+<tr><td><code>LingDouDola.exe.config</code></td><td>176</td><td>.NET 运行时配置 (Framework 4.6.2)</td></tr>
+<tr><td><code>CookieImportBridge.dll</code></td><td>16,896</td><td><span class="badge blue">.NET DLL</span> Cookie 导入桥接，管理多账号会话</td></tr>
+<tr><td><code>Microsoft.Web.WebView2.Core.dll</code></td><td>698,248</td><td>WebView2 核心 SDK</td></tr>
+<tr><td><code>Microsoft.Web.WebView2.WinForms.dll</code></td><td>38,792</td><td>WebView2 WinForms 控件</td></tr>
+<tr><td><code>WebView2Loader.dll</code></td><td>163,208</td><td>WebView2 运行时加载器</td></tr>
+<tr><td><code>dola-15s-dom-request-hook.js</code></td><td>14,737</td><td><span class="badge purple">JS Hook</span> 拦截 fetch/XHR，修改视频时长参数</td></tr>
+<tr><td><code>extensions/dola_nowatermark/</code></td><td>—</td><td><span class="badge purple">Chrome 扩展</span> Manifest V3 去水印 + 15s 注入</td></tr>
+<tr><td>　<code>manifest.json</code></td><td>1,359</td><td>扩展清单 (debugger/tabs/downloads 权限)</td></tr>
+<tr><td>　<code>service-worker.js</code></td><td>26,031</td><td>后台服务：拦截 API 响应、提取无水印 URL</td></tr>
+<tr><td>　<code>content-panel.js</code></td><td>15,959</td><td>页面 UI 面板：无水印资源下载</td></tr>
+<tr><td>　<code>dola-skill-pack-response.json</code></td><td>2,646</td><td>伪造 Dola skill/pack API 响应 (注入 15s)</td></tr>
+<tr><td>　<code>doubao-skill-pack-response.json</code></td><td>5,166</td><td>伪造 Doubao skill/pack API 响应</td></tr>
+<tr><td><code>license-data/</code></td><td>—</td><td><span class="badge orange">许可证</span> 4 个 .lic 文件，各含 50 个卡密</td></tr>
+<tr><td>　<code>天卡密.lic</code></td><td>27,302</td><td>50 个日卡密 (1天)</td></tr>
+<tr><td>　<code>周卡密.lic</code></td><td>27,352</td><td>50 个周卡密 (7天)</td></tr>
+<tr><td>　<code>月卡密.lic</code></td><td>27,452</td><td>50 个月卡密 (30天)</td></tr>
+<tr><td>　<code>永久卡密.lic</code></td><td>27,502</td><td>50 个永久卡密 (0=永久)</td></tr>
+<tr><td><code>.wanwan-payload-version</code></td><td>84</td><td>版本标记 + SHA256 校验</td></tr>
+<tr><td><code>使用说明.txt</code></td><td>5,651</td><td>用户手册</td></tr>
+<tr><td>UI 资源 (7 个 PNG/ICO)</td><td>~5.2 MB</td><td>品牌图标和按钮素材</td></tr>
+</tbody></table>
+</div>
+
+<h2>4. 启动器分析 (LingDouIntegratedSetup)</h2>
+
+<div class="card">
+<h3 class="card-title">PE 结构</h3>
+<table class="kv">
+<tbody><tr><th>段名</th><td>VirtAddr</td><td>VirtSize</td><td>RawAddr</td><td>RawSize</td><td>Flags</td></tr>
+<tr><td>.text</td><td>0x00002000</td><td>0x00001104</td><td>0x00000200</td><td>0x00001200</td><td>0x60000020 (CODE+EXEC+READ)</td></tr>
+<tr><td>.rsrc</td><td>0x00004000</td><td>0x0001C3B0</td><td>0x00001400</td><td>0x0001C400</td><td>0x40000040 (INITIALIZED_DATA+READ)</td></tr>
+<tr><td>.reloc</td><td>0x00022000</td><td>0x0000000C</td><td>0x0001D800</td><td>0x00000200</td><td>0x42000040 (INITIALIZED_DATA+DISCARDABLE+READ)</td></tr>
+</tbody></table>
+</div>
+
+<div class="card">
+<h3 class="card-title">关键 .NET 类与方法</h3>
+<pre><code>// 类: LingDouIntegratedSetup.Program
+// 程序集: LingDouIntegratedSetup.exe
+// .NET Runtime: v4.0.30319
+
+// 方法链 (从 strings 推断):
+static void Main()                          // 入口
+void ExtractBundle(stream, targetDirectory)  // 从尾部读取 ZIP overlay 并解压
+void ReadExact(stream, buffer, count)        // 精确读取 N 字节
+void StopRunningApplication()                // 杀死已运行实例
+string FooterMagic                           // 尾部魔术字 (LDBUNDLE1)
+
+// 执行流:
+// 1. Environment.GetFolderPath(SpecialFolder...) → 获取目标目录
+// 2. Application.ExecutablePath → 自身路径
+// 3. File.OpenRead(self) → 读取自身
+// 4. stream.Seek(-N, SeekOrigin.End) → 定位到 ZIP 尾部标记
+// 5. BitConverter.ToInt64() → 读取 ZIP 偏移
+// 6. new ZipArchive(stream, Read) → 解压
+// 7. 遍历 ZipArchiveEntry.Entries → 逐个写入文件
+// 8. Process.Start(LingDouDola.exe) → 启动主程序
+</code></pre>
+</div>
+
+<h2>5. 主程序分析 (LingDouDola.exe)</h2>
+
+<div class="card">
+<h3 class="card-title">.NET 元数据</h3>
+<table class="kv">
+<tbody><tr><td>程序集名称</td><td>LingDouDola</td></tr>
+<tr><td>主类</td><td><code>WanwanDolaWebView2.MainForm</code></td></tr>
+<tr><td>.NET Runtime</td><td>v4.0.30319 (Framework 4.6.2)</td></tr>
+<tr><td>CLR 版本</td><td>2.5</td></tr>
+<tr><td>CorFlags</td><td>0x1 (纯 IL, 无强名称)</td></tr>
+<tr><td>入口点 Token</td><td>0x6000001</td></tr>
+<tr><td>元数据流</td><td>5个: #~ / #Strings / #US / #GUID / #Blob</td></tr>
+<tr><td>核心依赖</td><td>WebView2, Windows.Forms, Cryptography, IO.Compression</td></tr>
+</tbody></table>
+</div>
+
+<div class="card">
+<h3 class="card-title">许可证验证系统</h3>
+
+<p>主程序内置了完整的 RSA 签名验证许可证系统，关键组件如下：</p>
+
+<table class="kv">
+<tbody><tr><td>许可证格式</td><td><code>LingDou-Integrated-License-v2</code></td></tr>
+<tr><td>许可证类</td><td><code>LicenseDefinition</code>, <code>LicenseState</code></td></tr>
+<tr><td>加载方法</td><td><code>TryLoadCurrentLicense</code>, <code>TryFindLicense</code></td></tr>
+<tr><td>激活方法</td><td><code>TryActivate</code>, <code>InstallActivationLayer</code></td></tr>
+<tr><td>设备绑定</td><td><code>MachineId</code>, <code>get_MachineName</code></td></tr>
+<tr><td>激活文件</td><td><code>activation.dat</code></td></tr>
+<tr><td>核心完整性</td><td><code>CoreSha256</code> (SHA-256 校验 LingDouDola.core)</td></tr>
+<tr><td>验证定时器</td><td><code>licenseVerifyTimer</code>, 可通过 <code>DisableLegacyLicenseTimer</code> 关闭</td></tr>
+<tr><td>UI 组件</td><td><code>IntegratedLicenseCard</code>, <code>IntegratedLicenseShadow</code>, <code>activateButton</code>, <code>licenseExpiryLabel</code>, <code>validationError</code></td></tr>
+</tbody></table>
+
+<h3>RSA 公钥 (嵌入在 exe 中, UTF-16 编码)</h3>
+<pre><code>&lt;RSAKeyValue&gt;
+  &lt;Modulus&gt;+V5rD6t6vL8uIYnM/ODZf5IGF1HUghwgHtj0HPstBKNR2MsDMSaE6q3sEt/kM3pjLmLPKrON7eLZ
+  CvoMSSrYUMhH4myvkWPfo/w4bsLt/bnCMZnryOVgGAnwSwjDZTjDwttPquY/Gi/7JaX5K5Yv/mOGKR38K
+  oyYG0tBW7q0K2s1iB+oexGYBdJz99Fh+kRd/85CLJsm9MUChr0nRLPeQNBcQwpGdY/xMUpqSku9QT8Wn
+  MDf+OQoaFvTDWB4Y3GeSuWbAvAiL0ewo4ioMa8AX3amo7NdtE2488s5+AgX3E0IgY/sBWvbZCl3uA7Upx
+  kJztgMgAg5z4DtW9Q5bV6ENTWWNQJGG1rtv97/fS9s6KiQax+N/+eE7gbaFhM2096i+gTKh3ijAaPzeV
+  oxaLaEzG3qu10qC2pAhL8zii0m9G6AaSaBw9kcYptMqBb7hEresNNrF7RwxmkZMBozg49HF2MtTPlTBuy
+  YxEhVJRDWjmFassZaVVGu826flaoiCpZZ&lt;/Modulus&gt;
+  &lt;Exponent&gt;AQAB&lt;/Exponent&gt;
+&lt;/RSAKeyValue&gt;</code></pre>
+<p>RSA 密钥长度约 2048-bit。验证使用 <code>RSACryptoServiceProvider.VerifyData()</code> + <code>SHA256</code>。</p>
+</div>
+
+<h2>6. 加密核心 (LingDouDola.core)</h2>
+
+<div class="card danger">
+<h3 class="card-title">加密载荷分析</h3>
+<table class="kv">
+<tbody><tr><td>文件大小</td><td>286,224 bytes</td></tr>
+<tr><td>文件类型</td><td><b>非 PE 文件</b> — 无 MZ 头</td></tr>
+<tr><td>熵值</td><td><b>8.00 bits/byte</b> (最大随机性，确认为加密/压缩数据)</td></tr>
+<tr><td>前 4 字节</td><td><code>04 93 6e 1e</code> — 无已知 magic</td></tr>
+<tr><td>尾部</td><td><code>f8 3f 1f 8c ...</code> — 无明文标记</td></tr>
+<tr><td>内嵌 MZ</td><td>在 offset <code>0x65F5</code> 处发现 MZ 字节 (疑似巧合或内部结构)</td></tr>
+<tr><td>XOR 暴力</td><td>256 个单字节 XOR 键均未产生有效 MZ 头</td></tr>
+</tbody></table>
+
+<p><b>推断</b>：<code>LingDouDola.core</code> 是一个 AES 加密的 .NET 程序集。主程序在运行时使用嵌入的密钥或机器特征派生密钥进行解密，然后通过 <code>Assembly.Load()</code> 加载。文件名 <code>.core</code> 而非 <code>.dll</code> 表明它不是标准的 .NET 库，而是自定义加密格式。主程序中的 <code>CoreSha256</code> 字段用于在解密前验证其完整性。</p>
+</div>
+
+<h2>7. Cookie 导入桥接 (CookieImportBridge.dll)</h2>
+
+<div class="card">
+<h3 class="card-title">.NET Cookie 管理模块</h3>
+<table class="kv">
+<tbody><tr><td>主要类</td><td><code>CookieImportBridge</code>, <code>CookieManager</code>, <code>CookieRecord</code></td></tr>
+<tr><td>关键方法</td><td><code>ImportFromFileAsync</code>, <code>ImportIdentityAsync</code>, <code>ParseCookies</code>, <code>AddOrUpdateCookie</code>, <code>CreateCookie</code></td></tr>
+<tr><td>目标域名</td><td><code>.dola.com</code></td></tr>
+<tr><td>目标 URL</td><td><code>https://www.dola.com/chat/create-image</code></td></tr>
+<tr><td>登录检查</td><td><code>CheckDolaLoggedInAsync</code></td></tr>
+<tr><td>Cookie 名称</td><td><code>AuthCookieNames</code> (多个认证 Cookie)</td></tr>
+<tr><td>标识</td><td><code>WanwanDolaWebView2.Identity</code></td></tr>
+</tbody></table>
+
+<p>该 DLL 负责从外部文件导入 Cookie 到 WebView2 会话中，实现多账号批量登录。用户可以将邮箱/密码格式导入，软件自动完成登录并保存 Cookie，或者直接导入浏览器导出的 Cookie 文件。</p>
+</div>
+
+<h2>8. 浏览器扩展分析 (dola_nowatermark)</h2>
+
+<div class="card">
+<h3 class="card-title">扩展清单</h3>
+<table class="kv">
+<tbody><tr><td>名称</td><td>豆包Dola去水印</td></tr>
+<tr><td>版本</td><td>1.0.12</td></tr>
+<tr><td>Manifest 版本</td><td>V3</td></tr>
+<tr><td>权限</td><td><span class="badge red">debugger</span> <span class="badge orange">tabs</span> <span class="badge blue">downloads</span></td></tr>
+<tr><td>目标域名</td><td><code>*://*.doubao.com/*</code>, <code>*://*.dola.com/*</code>, <code>*://*.byteintlapi.com/*</code></td></tr>
+<tr><td>后台脚本</td><td>service-worker.js (26KB)</td></tr>
+<tr><td>内容脚本</td><td>content-panel.js (16KB)</td></tr>
+</tbody></table>
+</div>
+
+<div class="card">
+<h3 class="card-title">Service Worker — 核心拦截逻辑</h3>
+
+<p>该扩展使用 <b>Chrome Debugger API</b> 拦截网络请求，这是比 <code>webRequest</code> 更底层的方式，能够读取和修改响应体。</p>
+
+<h3>拦截的 5 类 API 请求</h3>
+<table>
+<tbody><tr><th>API 路径</th><th>处理方式</th></tr>
+<tr>
+  <td><code>doubao.com/samantha/skill/pack</code><br><code>dola.com/samantha/skill/pack</code></td>
+  <td><b>完全替换</b>为本地 JSON 文件 (<code>doubao-skill-pack-response.json</code> / <code>dola-skill-pack-response.json</code>)，注入 15s 时长选项</td>
+</tr>
+<tr>
+  <td><code>.com/alice/slot/action_bar_v3/get_item_conf</code></td>
+  <td><b>修改响应</b>：在时长选择器中注入 15s 选项并设为默认选中</td>
+</tr>
+<tr>
+  <td><code>doubao.com/im/chain/single</code></td>
+  <td><b>检查响应</b>：提取 <code>fallback_api</code> URL → 调用获取无水印视频</td>
+</tr>
+<tr>
+  <td><code>dola.com/im/chain/single</code></td>
+  <td><b>检查响应</b>：提取 <code>main_url</code> / <code>man_url</code> → Base64 解码为无水印 URL</td>
+</tr>
+</tbody></table>
+
+<h3>无水印视频 URL 提取流程</h3>
+<pre><code>// Doubao 无水印提取:
+1. 从 chain/single 响应中提取 fallback_api URL
+2. 修改参数: channel=no, codec_type=8, logo_type=unwatermarked
+3. fetch(fallback_api) → 获取视频信息 JSON
+4. 从 video_list 中选择最高码率/分辨率
+5. 如果 main_url 是 qAAB 开头的加密 token:
+   a. base64 解码 key_seed
+   b. SHA-512(seed[:32]) → digest1
+   c. SHA-512(digest1 + salt) → digest2
+   d. key = digest2[0:16], iv = digest2[16:32]
+   e. AES-CBC 解密 → 得到无水印视频 URL
+
+// Dola 无水印提取:
+1. 从 chain/single 响应中提取 main_url / man_url
+2. Base64 URL-safe 解码 → 无水印视频 URL
+
+// Salt (64 字节):
+4dd4c2e6b83162090e52b3c7a6733ba4
+1cb2462b829ab58a196b39db57177524
+f49baf7f08e8d68d26a72e37c1a95a2f
+1f05a51892aef2949732b62a38aadd58</code></pre>
+</div>
+
+<div class="card">
+<h3 class="card-title">伪造的 skill/pack 响应对比</h3>
+
+<div class="grid-2">
+<div>
+<h4 style="color:var(--text-dim);font-size:0.85rem;">dola-skill-pack-response.json</h4>
+<ul style="font-size:0.82rem;">
+<li>模型: Seedance2.0Fast, Seedance1.0Fast</li>
+<li><b>时长: 5s / 10s / <span style="color:var(--green)">15s (默认)</span></b></li>
+<li>比例: 1:1 ~ 21:9 (6种)</li>
+</ul>
+</div>
+<div>
+<h4 style="color:var(--text-dim);font-size:0.85rem;">doubao-skill-pack-response.json</h4>
+<ul style="font-size:0.82rem;">
+<li>模型: Seedance2.0, 2.0Fast, 2.0Mini</li>
+<li><b>时长: 5s / 10s / <span style="color:var(--green)">15s (默认)</span></b></li>
+<li>比例: 1:1 ~ 21:9</li>
+<li>运镜: 固定/环绕/移动/变焦</li>
+</ul>
+</div>
+</div>
+<p style="font-size:0.82rem;color:var(--text-dim);">原始 API 只提供 5s/10s，伪造响应注入了 15s 选项并设为默认。Seedance 2.5 可扩展到 30s。</p>
+</div>
+
+<h2>9. DOM Hook 脚本分析 (dola-15s-dom-request-hook.js)</h2>
+
+<div class="card">
+<h3 class="card-title">时长增强 Hook 机制</h3>
+
+<p>该脚本注入到 WebView2 页面中，通过两层手段实现 15s/30s 视频时长：</p>
+
+<h3>第一层：请求体修改</h3>
+<pre><code>// Hook fetch() 和 XMLHttpRequest.send()
+// 拦截 /chat/completion 请求
+// 修改请求体中的 ability_param.duration 字段
+
+const nativeFetch = window.fetch;
+window.fetch = function(input, init = {}) {
+  init.body = patchBody(init.body, requestUrl(input));
+  return nativeFetch.call(this, input, init);
+};
+
+// patchVideoAbility: 递归遍历 JSON，找到 ability_type=17 的节点
+// 将 ability_param.duration 修改为目标值 (15 或 30)</code></pre>
+
+<h3>第二层：UI 注入</h3>
+<pre><code>// 在时长下拉菜单中注入 15s/30s 选项
+// 克隆现有的 10s 选项节点，替换文本
+// clone = template.cloneNode(true);
+// replaceDurationLabel(clone, target);  // 替换为 "15s" 或 "30s"
+// template.parentElement.appendChild(clone);
+
+// 通过 MutationObserver + setInterval 持续保持 UI
+// 每 700ms 重新检查并注入
+// 每 250ms 同步工具栏标签</code></pre>
+
+<h3>状态管理</h3>
+<table>
+<tbody><tr><th>localStorage Key</th><th>含义</th></tr>
+<tr><td><code>intl_doubao_enable_15s_v1</code></td><td>15s 增强 = 1/0</td></tr>
+<tr><td><code>intl_doubao_enable_30s_v1</code></td><td>30s 增强 = 1/0</td></tr>
+</tbody></table>
+
+<p>状态通过 <code>window.chrome.webview.postMessage({type: 'DOLA_DURATION_ENHANCEMENT_STATE'})</code> 通知 .NET 宿主。</p>
+</div>
+
+<h2>10. 许可证系统完整分析</h2>
+
+<div class="card">
+<h3 class="card-title">许可证文件格式</h3>
+<pre><code># 格式：卡密|类型|时长天数|RSA签名
+
+LD-WEEK-UIV9-TTQA-EYY1|周卡|7|x99MORz+FMngdjIKfNvllYK88HgRL2DeH1M3C5uKhUvnbx7kRaZA...
+LD-DAY-AVQL-DSUX-OA8N|天卡|1|cHEmryDtDEv55ZVbCfrZbYa4ceAdXgxDCwo3dSmZXg9RKz6vdLsli7yG...
+LD-MONTH-4DRQ-GOMB-0ZDW|月卡|30|mPtTAI+g+mVgKVCGjsbtlxBUTBeVZG/jZbuzMECnOnR9yZGgJ7sAu...
+LD-LIFE-KPAY-AQW2-FFE9|永久卡|0|+QT9YIuKCfHiuRR1gR5nPhnQ3ZPDn/uuTNMS6LKq8hmz98Nw2hPmc...</code></pre>
+
+<table>
+<tbody><tr><th>许可证类型</th><th>文件名</th><th>天数</th><th>卡密数量</th><th>前缀</th></tr>
+<tr><td>日卡</td><td><code>天卡密.lic</code></td><td>1 天</td><td>50 个</td><td><code>LD-DAY-XXXX-XXXX-XXXX</code></td></tr>
+<tr><td>周卡</td><td><code>周卡密.lic</code></td><td>7 天</td><td>50 个</td><td><code>LD-WEEK-XXXX-XXXX-XXXX</code></td></tr>
+<tr><td>月卡</td><td><code>月卡密.lic</code></td><td>30 天</td><td>50 个</td><td><code>LD-MONTH-XXXX-XXXX-XXXX</code></td></tr>
+<tr><td>永久卡</td><td><code>永久卡密.lic</code></td><td>0 (永久)</td><td>50 个</td><td><code>LD-LIFE-XXXX-XXXX-XXXX</code></td></tr>
+</tbody></table>
+
+<p>每个卡密附带一个 Base64 编码的 RSA 签名（256 字节 = 2048-bit RSA）。验证流程：</p>
+<pre><code>// 推断的验证流程:
+1. 读取 license-data/*.lic 文件
+2. 解析每行: cardKey | type | days | signature
+3. RSA.VerifyData(cardKey + "|" + type + "|" + days, signature, publicKey)
+4. 验证通过 → 创建 activation.dat (记录激活时间 + MachineId)
+5. 后续启动: 读取 activation.dat, 检查是否过期
+6. licenseVerifyTimer 定时复验
+
+// 安全特性:
+// - 卡密绑定首次激活的设备 (MachineId)
+// - 换设备需管理员解绑
+// - 有时效限制 (从首次激活开始计时)
+// - 联网复验 (authorization 字符串暗示在线验证)</code></pre>
+</div>
+
+<h2>11. 版本标记</h2>
+
+<div class="card">
+<h3 class="card-title">.wanwan-payload-version</h3>
+<pre><code>v9-watermark-plugin-F57B331E2A1B541AE35030E22A844214CC0FD81C1B3BCA90316B78A71BB6FA81</code></pre>
+<p>格式: <code>{version}-{feature}-{sha256_hash}</code></p>
+<ul>
+<li>版本: v9</li>
+<li>功能: watermark-plugin (去水印插件)</li>
+<li>SHA-256: <code>F57B331E2A1B541AE35030E22A844214CC0FD81C1B3BCA90316B78A71BB6FA81</code></li>
+</ul>
+</div>
+
+<h2>12. 功能与安全评估</h2>
+
+<div class="card">
+<h3 class="card-title">核心功能总结</h3>
+<table>
+<tbody><tr><th>功能</th><th>实现方式</th><th>技术细节</th></tr>
+<tr>
+  <td><b>15s/30s 视频时长</b></td>
+  <td>DOM Hook + API 响应替换</td>
+  <td>Hook fetch/XHR 修改 <code>ability_param.duration</code>；替换 <code>skill/pack</code> 和 <code>action_bar_v3</code> 响应注入 15s 选项</td>
+</tr>
+<tr>
+  <td><b>无水印下载</b></td>
+  <td>Chrome Debugger API 拦截</td>
+  <td>拦截 <code>chain/single</code> 响应，提取 <code>fallback_api</code>，修改 <code>logo_type=unwatermarked</code>，AES-CBC 解密 qAAB token</td>
+</tr>
+<tr>
+  <td><b>多账号管理</b></td>
+  <td>Cookie 导入 + WebView2 多实例</td>
+  <td>CookieImportBridge.dll 导入 Cookie 到 WebView2 会话，批量邮箱/密码登录</td>
+</tr>
+<tr>
+  <td><b>许可证授权</b></td>
+  <td>RSA-2048 签名 + 设备绑定</td>
+  <td>200 个预生成卡密 (日/周/月/永久)，SHA256 签名验证，MachineId 绑定</td>
+</tr>
+<tr>
+  <td><b>核心保护</b></td>
+  <td>AES 加密 + SHA-256 完整性</td>
+  <td>LingDouDola.core 熵值 8.0 (加密)，CoreSha256 验证防篡改</td>
+</tr>
+</tbody></table>
+</div>
+
+<div class="card warn">
+<h3 class="card-title" style="color:var(--orange);">安全风险评估</h3>
+<table>
+<tbody><tr><th>风险项</th><th>详情</th><th>等级</th></tr>
+<tr><td>Credential Harvesting</td><td>软件收集用户邮箱/密码并自动登录，Cookie 以明文形式管理</td><td><span class="badge red">高</span></td></tr>
+<tr><td>Debugger API 滥用</td><td>Chrome 扩展使用 <code>debugger</code> 权限，可完全控制页面 DOM 和网络</td><td><span class="badge orange">中</span></td></tr>
+<tr><td>API 响应伪造</td><td>完全替换 skill/pack API 响应为本地伪造文件</td><td><span class="badge orange">中</span></td></tr>
+<tr><td>加密核心不可审计</td><td>286KB 加密核心在运行时解密执行，可能包含任意代码</td><td><span class="badge orange">中</span></td></tr>
+<tr><td>设备指纹</td><td>采集 MachineId 绑定设备</td><td><span class="badge blue">低</span></td></tr>
+<tr><td>网络通信</td><td>目标域名: doubao.com, dola.com, byteintlapi.com</td><td><span class="badge blue">低</span></td></tr>
+</tbody></table>
+</div>
+
+<h2>13. IOC (妥协指标)</h2>
+
+<div class="card">
+<h3 class="card-title">文件系统 IOC</h3>
+<table>
+<tbody><tr><th>IOC 类型</th><th>值</th></tr>
+<tr><td>文件名</td><td><code>目标样本_授权启动器-cookie.exe</code></td></tr>
+<tr><td>MD5</td><td><code>65cef5146eefc3f68a201a3c42fdd4a2</code></td></tr>
+<tr><td>SHA256</td><td><code>44d0f57a1afc4d877edaed45c3be77b286309829f1a9fe6f6766568bac40a495</code></td></tr>
+<tr><td>程序集名</td><td><code>LingDouIntegratedSetup.exe</code></td></tr>
+<tr><td>主程序集名</td><td><code>LingDouDola.exe</code></td></tr>
+<tr><td>核心库</td><td><code>LingDouDola.core</code> (加密, 286224 bytes)</td></tr>
+<tr><td>激活文件</td><td><code>activation.dat</code></td></tr>
+<tr><td>许可证文件</td><td><code>*卡密.lic</code> (license-data/ 目录)</td></tr>
+<tr><td>版本标记</td><td><code>.wanwan-payload-version</code></td></tr>
+<tr><td>尾部魔术字</td><td><code>LDBUNDLE1</code></td></tr>
+</tbody></table>
+
+<h3>网络 IOC</h3>
+<table>
+<tbody><tr><th>类型</th><th>URL / 域名</th></tr>
+<tr><td>目标 API</td><td><code>*://*.doubao.com/*</code></td></tr>
+<tr><td>目标 API</td><td><code>*://*.dola.com/*</code></td></tr>
+<tr><td>目标 API</td><td><code>*://*.byteintlapi.com/*</code></td></tr>
+<tr><td>视频 API</td><td><code>https://www.doubao.com/samantha/media/get_play_info</code></td></tr>
+<tr><td>创建 API</td><td><code>https://www.dola.com/chat/create-image</code></td></tr>
+<tr><td>CDN</td><td><code>lf-flow-web-cdn.doubao.com</code></td></tr>
+<tr><td>拦截路径</td><td><code>/samantha/skill/pack</code></td></tr>
+<tr><td>拦截路径</td><td><code>/im/chain/single</code></td></tr>
+<tr><td>拦截路径</td><td><code>/alice/slot/action_bar_v3/get_item_conf</code></td></tr>
+</tbody></table>
+
+<h3>加密常量</h3>
+<table>
+<tbody><tr><th>用途</th><th>值</th></tr>
+<tr><td>QAAB Salt (hex)</td><td><code>4dd4c2e6b83162090e52b3c7a6733ba4...</code> (64 bytes)</td></tr>
+<tr><td>RSA Modulus (部分)</td><td><code>+V5rD6t6vL8uIYnM/ODZf5IGF1HUghwgHtj0HPstBKNR...</code></td></tr>
+<tr><td>RSA Exponent</td><td><code>AQAB</code> (65537)</td></tr>
+</tbody></table>
+</div>
+
+<h2>14. 结论</h2>
+
+<div class="card">
+<p><b>Dola 创作版 · 目标样本 V9.0</b> 是一个基于 .NET + WebView2 技术栈的 AI 视频创作辅助工具，针对字节跳动的 Doubao/Dola (Seedance) 平台。其核心技术手段包括：</p>
+
+<ol>
+<li><b>时长突破</b>：通过三层拦截（DOM Hook 修改请求体、伪造 API 响应注入选项、Chrome Debugger 拦截 action_bar 配置），将视频时长从 5s/10s 扩展到 15s/30s。</li>
+
+<li><b>无水印提取</b>：利用 Chrome Debugger API 拦截 chain/single API 响应，提取 fallback_api URL 并修改 logo_type 参数获取无水印版本。对于 Doubao 的 qAAB 加密 token，使用 SHA-512 派生的 AES-CBC 密钥进行解密。</li>
+
+<li><b>多账号自动化</b>：通过 CookieImportBridge.dll 管理 WebView2 会话 Cookie，支持批量邮箱/密码导入和自动登录。</li>
+
+<li><b>商业化授权</b>：RSA-2048 签名的卡密系统，4 个等级 (日/周/月/永久)，设备绑定 MachineId，定时复验。</li>
+
+<li><b>代码保护</b>：核心逻辑封装在 AES 加密的 LingDouDola.core 中（熵值 8.0），运行时解密加载，配合 SHA-256 完整性校验。</li>
+</ol>
+
+<p>该工具本质上是一个对 Doubao/Dola Web API 的中间人攻击框架，通过 Chrome Debugger + DOM Hook 实现了对平台功能的扩展和限制绕过。</p>
+</div>
+
+</div>
+
+<div class="container">
+<div class="card" style="margin-top:24px;">
+<h3 class="card-title">公开版说明</h3>
+<p>本版本已对原始样本的品牌/发布者指向进行脱敏，统一使用“目标样本”表述。程序内部程序集名、类名、文件名等技术标识如属于分析证据，则保留原始技术命名，以避免改变逆向分析结论。</p>
+</div>
+</div>
+<div class="footer">
+  本报告基于静态分析生成，未运行任何样本。仅用于安全研究目的。
+</div>
+
+
+
+</body></html>
